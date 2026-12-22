@@ -29,7 +29,7 @@ final class Lifecycle: NSObject, NSApplicationDelegate {
     MenuBarExtra {
       Quick(model: library)
     } label: {
-      Image(systemName: "arrow.left.arrow.right.circle")
+      Image(nsImage: MenuIcon.image).renderingMode(.template).accessibilityLabel("Tunnel Glass")
       if library.connected > 0 { Text("\(library.connected)") }
     }.menuBarExtraStyle(.window)
   }
