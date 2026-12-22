@@ -1,4 +1,23 @@
+import Darwin
 import Foundation
+
+// Probe loopback only. OpenSSH still makes the definitive bind.
+private func occupied(_ port: Int) -> Bool {
+  guard let number = UInt16(exactly: port), number > 0 else { return false }
+  let fd = socket(AF_INET, SOCK_STREAM, 0)
+  guard fd >= 0 else { return false }
+  defer { close(fd) }
+  var address = sockaddr_in()
+  address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+  address.sin_family = sa_family_t(AF_INET)
+  address.sin_addr.s_addr = inet_addr("127.0.0.1")
+  address.sin_port = number.bigEndian
+  return withUnsafePointer(to: &address) { ptr in
+    ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+      Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) < 0 && errno == EADDRINUSE
+    }
+  }
+}
 
 enum Mode: String, Codable, CaseIterable {
   case local = "L"
@@ -35,9 +54,11 @@ struct Profile: Identifiable, Codable {
     for i in rules.indices {
       let r = rules[i]
       guard r.disabled != true, r.mode != .remote, let port = Int(r.port) else { continue }
-      if used.contains(port) {
+      if used.contains(port) || (r.bind == "127.0.0.1" && occupied(port)) {
         guard
-          let free = (10000...49151).first(where: { !used.contains($0) && !preferred.contains($0) })
+          let free = (10000...49151).first(where: {
+            !used.contains($0) && !preferred.contains($0) && !occupied($0)
+          })
         else { throw Issue("Sem portas alternativas disponíveis.") }
         copy.rules[i].port = String(free)
         used.insert(free)
@@ -75,6 +96,13 @@ struct Profile: Identifiable, Codable {
     ]
     #if TEST_LOCAL
       a += ["-F", "/dev/null", "-oUserKnownHostsFile=known"]
+    #else
+      let trust = URL.applicationSupportDirectory.appending(path: "Tunnel Glass/known_hosts")
+      if FileManager.default.fileExists(atPath: trust.path) {
+        a.append(
+          "-oUserKnownHostsFile=~/.ssh/known_hosts ~/.ssh/known_hosts2 \"~/Library/Application Support/Tunnel Glass/known_hosts\""
+        )
+      }
     #endif
     if !port.isEmpty { a += ["-p", port] }
     if !user.isEmpty { a += ["-l", user] }

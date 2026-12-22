@@ -2,7 +2,7 @@
 
 A native macOS menu bar app for running multiple independent SSH tunnels. Free preview for Apple Silicon and macOS 26+. Portuguese interface.
 
-[Descarregar a versão 0.2.0](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.0/Tunnel-Glass-0.2.0-arm64.zip)
+[Descarregar a versão 0.2.1](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.1/Tunnel-Glass-0.2.1-arm64.zip)
 
 ## Primeira ligação
 
@@ -39,4 +39,4 @@ O teste SSH usa chaves temporárias, um servidor local e pedidos HTTP para testa
 
 ## Portas repetidas
 
-A primeira sessão reserva as portas locais das suas regras ativas. Quando outro perfil pede o mesmo número, o gestor escolhe uma alternativa a partir de 10000 e destaca a porta efetiva nos detalhes. Usa esse número no cliente local. A porta guardada e o destino original mantêm-se. A seleção considera as regras locais e SOCKS da aplicação. Portas ocupadas por outros programas, regras do ficheiro SSH e conflitos no servidor remoto continuam a poder causar erros. Consulta **Atividade** se uma ligação falhar.
+A primeira sessão reserva as portas locais das suas regras ativas. Quando outro perfil pede o mesmo número, o gestor escolhe uma alternativa a partir de 10000 e destaca a porta efetiva nos detalhes. Usa esse número no cliente local. A porta guardada e o destino original mantêm-se. A seleção considera as regras locais e SOCKS da aplicação. A aplicação também verifica as portas ocupadas por outros programas em `127.0.0.1`. Regras no ficheiro SSH, outras interfaces e conflitos no servidor remoto podem causar erros. Se existir um ficheiro local de confiança em `~/Library/Application Support/Tunnel Glass/known_hosts`, a aplicação consulta-o juntamente com os ficheiros padrão do utilizador. Consulta **Atividade** se uma ligação falhar.
