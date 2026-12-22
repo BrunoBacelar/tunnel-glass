@@ -1,6 +1,6 @@
 # Tunnel Glass
 
-[Site oficial](https://brunobacelar.github.io/tunnel-glass/)
+[Site oficial](https://tunnel-glass.pages.dev/)
 
 A native macOS menu bar app for running multiple independent SSH tunnels. Free preview for Apple Silicon and macOS 26+. Portuguese interface.
 
