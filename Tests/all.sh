@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 py=${PYTHON:-python3}
 mkdir -p build
-sources=(Sources/Engine.swift Sources/Library.swift Sources/Shared.swift)
+sources=(Sources/Engine.swift Sources/Transport.swift Sources/Library.swift Sources/Shared.swift)
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 sync_test() { swiftc -DTEST_LOCAL "$sources[@]" Tests/Sync.swift -o build/sync-test && build/sync-test; }

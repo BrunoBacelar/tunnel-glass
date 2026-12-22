@@ -30,6 +30,6 @@ async def main():
     process = await asyncio.create_subprocess_exec('./test',str(port),str(target),*ports)
     assert await process.wait() == 0
 with tempfile.TemporaryDirectory() as d:
-    subprocess.run(['swiftc','-DTEST_LOCAL','Sources/Engine.swift','Tests/Integration.swift','-o',d+'/test'],check=True)
+    subprocess.run(['swiftc','-DTEST_LOCAL','Sources/Engine.swift','Sources/Transport.swift','Tests/Integration.swift','-o',d+'/test'],check=True)
     os.chdir(d)
     asyncio.run(main())

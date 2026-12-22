@@ -214,6 +214,7 @@ final class Session {
   }
   func start(_ p: Profile) throws {
     let args = try p.arguments(socket: socket)
+    listening = Set((p.rules + waiting).filter { $0.mode != .remote }.compactMap { UInt16($0.port) })
     expectedRemote = p.rules.contains { $0.disabled != true && $0.mode == .remote }
     // OpenSSH also accepts time expressions such as 1m. For an unrecognised
     // format, let OpenSSH implement its own timeout.
@@ -319,9 +320,16 @@ final class Session {
     finished = true
     onExit(code)
   }
-  func pathChanged() {
+  func pathChanged(retry: Bool = false) {
     guard !stopping else { return }
     guard ready else {
+      // Restart an attempt whose TCP connection is still opening. One that
+      // started after the change is already on the new route.
+      if retry, elapsed > 1, !prompting, Transport.opening(under: process.processIdentifier) {
+        routeLost = true
+        timeout("A rede mudou durante a ligação.")
+        return
+      }
       // This attempt may still use the previous interface. Give it a short
       // grace period instead of the full startup limit.
       startupLimit = min(startupLimit, elapsed + 15)
@@ -334,6 +342,7 @@ final class Session {
       checkingSince = now
       checkDeadline = now + patience
       lastDeadline = now + 2 * patience
+      nextComparison = now + patience / 4
       checking = true
       probe()
       onChange()
@@ -342,11 +351,44 @@ final class Session {
       // Give TCP time to retransmit on the new path, within a fixed limit.
       checkDeadline = min(lastDeadline, now + patience)
     }
+    // The address can return with the same network, so do not give up on it
+    // until a new connection proves that the server is reachable another way.
+    if transport?.addressLost == true { nextComparison = now }
   }
   // Ask the server to open a channel to its own closed port 1. Any answer,
   // normally a refusal, is an inbound packet, so a long ServerAliveInterval in
   // the profile does not delay the check. ProxyCommand=false stops this client
   // from opening its own connection if the control socket is gone.
+  private var transport: Transport?
+  private(set) var routeLost = false
+  private var listening = Set<UInt16>()
+  private var comparing = false
+  private var nextComparison = 0.0
+  // The network works if the server accepts a new connection. TCP waits about
+  // as long as the interruption lasted before it retransmits, so give an existing
+  // session that long to answer, unless its own address is gone.
+  private func compare() {
+    nextComparison = .infinity
+    guard !comparing, let transport, let check = checkingSince else { return }
+    comparing = true
+    transport.reachable { [weak self] accepted in
+      guard let self else { return }
+      self.comparing = false
+      guard self.checkingSince == check else { return }
+      if accepted {
+        if transport.addressLost {
+          self.routeLost = true
+          self.timeout("O endereço de rede usado por esta ligação já não existe.")
+          return
+        }
+        let grace = max(self.patience * 3 / 8, self.now - check)
+        self.checkDeadline = min(self.lastDeadline, self.now + grace)
+        self.lastDeadline = self.checkDeadline
+      } else {
+        self.nextComparison = self.now + 1
+      }
+    }
+  }
   private var probeTask: Process?
   private var refusalExpected = false
   private var nextProbe = 0.0
@@ -447,6 +489,7 @@ final class Session {
         }
         ready = true
         readyAt = t
+        transport = Transport.find(under: process.processIdentifier, excluding: listening)
         onChange()
       } else if elapsed >= startupLimit {
         timeout("Tempo limite de ligação SSH excedido.")
@@ -468,6 +511,8 @@ final class Session {
         checking = false
         checkingSince = nil
         onChange()
+      } else if heartbeat > 0 && t >= nextComparison {
+        compare()
       } else if t >= nextProbe {
         // Packet times are sampled, so one answer can go unnoticed. Ask again.
         probe()

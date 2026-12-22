@@ -42,7 +42,10 @@ async def pipe(r, w):
         data = await r.read(65536)
         if not data:
             break
-        if mode != "blackhole":
+        # "hold" delays the data, like a brief outage that TCP survives.
+        while mode == "hold":
+            await asyncio.sleep(0.025)
+        if mode not in ("blackhole", "dark"):
             w.write(data)
             await w.drain()
     w.close()
@@ -63,18 +66,25 @@ async def proxy(r, w):
 
 
 async def watch():
-    global mode
+    # "dark" also refuses new connections, like a network that is really gone.
+    global mode, relay
     while True:
         if Path("mode").exists():
             mode = Path("mode").read_text()
         if mode == "cut":
             for w in list(writers):
                 w.close()
+        if (mode in ("dark", "hold")) == (relay is not None):
+            if relay:
+                relay.close()
+                relay = None
+            else:
+                relay = await asyncio.start_server(proxy, "127.0.0.1", via)
         await asyncio.sleep(0.025)
 
 
 async def test():
-    global target, client, port
+    global target, client, port, relay, via
     host = "127.0.0.1"
     client = asyncssh.generate_private_key("ssh-ed25519")
     client.write_private_key("client")
@@ -115,6 +125,7 @@ with tempfile.TemporaryDirectory() as d:
             "swiftc",
             "-DTEST_LOCAL",
             "Sources/Engine.swift",
+            "Sources/Transport.swift",
             "Sources/Shared.swift",
             "Sources/Library.swift",
             "Tests/Recovery.swift",

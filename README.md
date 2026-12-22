@@ -4,7 +4,7 @@
 
 A native macOS menu bar app for running multiple independent SSH tunnels. Free preview for Apple Silicon and macOS 26+. Portuguese interface.
 
-[Descarregar a versão 0.3.0](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.3.0/Tunnel-Glass-0.3.0-arm64.zip)
+[Descarregar a versão 0.3.1](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.3.1/Tunnel-Glass-0.3.1-arm64.zip)
 
 ## Primeira ligação
 
@@ -37,7 +37,7 @@ O Tunnel Glass nunca escolhe outro número de porta. Se A usa 5432 e B pede 5432
 
 O gestor acompanha mudanças de rede e a saída do repouso. Verifica respostas SSH em cada sessão e antecipa as tentativas pendentes. Não desliga automaticamente todos os perfis quando muda a interface. A rede pode continuar a servir destinos locais.
 
-Por defeito, o OpenSSH envia uma verificação após cinco segundos sem dados do servidor. Depois de uma mudança de rede, da saída do repouso ou de um silêncio inesperado, o gestor pede uma resposta ao servidor pela ligação SSH existente. Para isso, tenta abrir um canal para a porta 1 do próprio servidor, que normalmente recusa. Sem resposta em oito segundos, reinicia a sessão. Uma nova mudança de rede prolonga a verificação até 16 segundos no total. Um `ServerAliveCountMax` superior a 3 alarga este prazo e `ServerAliveInterval=0` desativa-o. O gestor observa mensagens de diagnóstico do OpenSSH do macOS para confirmar tráfego e encaminhamentos remotos. Não guarda o conteúdo dos pacotes. A verificação SSH não garante que o serviço de destino esteja a responder.
+Por defeito, o OpenSSH envia uma verificação após cinco segundos sem dados do servidor. Depois de uma mudança de rede, da saída do repouso ou de um silêncio inesperado, o gestor pede uma resposta ao servidor pela ligação SSH existente. Para isso, tenta abrir um canal para a porta 1 do próprio servidor, que normalmente recusa. Sem resposta em oito segundos, reinicia a sessão. Uma nova mudança de rede prolonga a verificação até 16 segundos no total. Enquanto espera, o gestor abre e fecha uma ligação TCP ao servidor, sem enviar dados. Se o servidor a aceitar e o endereço de rede da sessão já não existir, reinicia a sessão de imediato. Se o endereço ainda existir, a sessão tem pelo menos mais três segundos para responder. Uma falha breve na mesma rede não obriga a reiniciar. Um `ServerAliveCountMax` superior a 3 alarga este prazo e `ServerAliveInterval=0` desativa-o. O gestor observa mensagens de diagnóstico do OpenSSH do macOS para confirmar tráfego e encaminhamentos remotos. Não guarda o conteúdo dos pacotes. A verificação SSH não garante que o serviço de destino esteja a responder.
 
 Com a religação ativa, as tentativas usam intervalos de 2 a 64 segundos com uma pequena variação entre perfis. Após 30 segundos de estabilidade, o intervalo volta ao mínimo na próxima falha. O prazo inicial é de 45 segundos, ou mais se o perfil definir um `ConnectTimeout` longo, excluindo o tempo de espera por uma resposta na janela de autenticação. Se a rede mudar durante a ligação, restam no máximo 15 segundos a essa tentativa. Um corte pode terminar as ligações TCP dos clientes. A aplicação recupera o túnel, mas o cliente pode precisar de abrir uma nova ligação.
 

@@ -126,7 +126,9 @@ final class Library: ObservableObject {
     networkEvent?.cancel()
     let event = DispatchWorkItem { [weak self] in
       guard let self, !self.quitting else { return }
-      for s in self.sessions.values { s.pathChanged() }
+      for (id, s) in self.sessions {
+        s.pathChanged(retry: self.wanted[id]?.retry == true)
+      }
       for id in Array(self.pending.keys) {
         guard let p = self.wanted[id] else { continue }
         self.attempts[id] = nil
@@ -299,6 +301,11 @@ final class Library: ObservableObject {
       // Cancelling one prompt does not matter if a later method succeeded.
       if s.cancelled && !s.ready {
         self.release(id)
+        return
+      }
+      // The network already changed, so the first new attempt need not wait.
+      if s.routeLost && next.retry {
+        self.schedule(next, delay: Double.random(in: 0.05...0.3))
         return
       }
       let lines = s.log.lowercased().split(whereSeparator: { $0.isNewline }).map(String.init)

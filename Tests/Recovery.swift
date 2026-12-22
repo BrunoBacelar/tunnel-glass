@@ -247,7 +247,42 @@ import Foundation
       precondition(lib.sessions[p.id]?.process.processIdentifier == slowPID)
       precondition(lib.sessions[p.id]?.log.contains("open failed") == false)
       report("healthy session answered the active check")
+      let link = Transport.find(under: lib.sessions[p.id]!.process.processIdentifier)!
+      precondition(link.remote == "127.0.0.1" && link.port == UInt16(a[1])! && !link.addressLost)
+      // A server that accepts new connections proves that the old one is dead.
       try signal("blackhole")
+      var began = Date()
+      lib.networkChanged()
+      try wait(7) { lib.pending[p.id] != nil }
+      emit(String(format: "dead session replaced in %.1f s", Date().timeIntervalSince(began)))
+      try signal("on")
+      try wait(6) { lib.connected == 2 }
+      report("recovered after comparison")
+      // Losing the local address restarts the session at once.
+      try signal("blackhole")
+      began = Date()
+      Transport.simulatedLoss = link.port
+      let lost = lib.sessions[p.id]?.process.processIdentifier
+      lib.networkChanged()
+      try wait(2) { lib.sessions[p.id]?.process.processIdentifier != lost }
+      Transport.simulatedLoss = nil
+      try signal("on")
+      try wait(5) { lib.connected == 2 }
+      emit(String(format: "lost address recovered in %.1f s", Date().timeIntervalSince(began)))
+      // The address disappears for a moment and returns. Keep the same session.
+      let kept = lib.sessions[p.id]?.process.processIdentifier
+      try signal("hold")
+      Transport.simulatedLoss = link.port
+      lib.networkChanged()
+      spin(5)
+      precondition(lib.sessions[p.id]?.checking == true)
+      Transport.simulatedLoss = nil
+      try signal("on")
+      try wait(4) { lib.connected == 2 }
+      precondition(lib.sessions[p.id]?.process.processIdentifier == kept)
+      report("brief outage kept the session")
+      // While the server is unreachable, another change extends the check.
+      try signal("dark")
       lib.networkChanged()
       spin(5)
       lib.networkChanged()
