@@ -21,8 +21,8 @@
 <p class="label">macOS &nbsp; / &nbsp; Apple Silicon</p>
 <h1>Varios túneles SSH.<br><span>Un solo panel.</span></h1>
 <p class="lead">Conecta la base de datos, la API y el proxy a la vez. Controla cada conexión desde la barra de menús del Mac.</p>
-<a class="download" href="https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.3/Tunnel-Glass-0.2.3-arm64.zip"><svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 12.5c0-2 1-3.5 3-4.6-1-1.6-2.8-2.4-4.5-2.4-1.9 0-3.2 1-4.1 1-1 0-2.3-1-4-1C4 5.5 2 8.6 2 12c0 3.8 3.2 10.6 6.1 10.6 1.3 0 2-1 3.8-1 1.9 0 2.4 1 4 1 2.5 0 4.5-4.1 5.1-5.8-2.6-.9-4-2.6-4-4.3M16.4.4c-3.3.2-5.3 2.8-5.1 5C14.3 5.5 16.5 3 16.4.4"/></svg>Descargar para Mac</a>
-<p class="note">Gratis · macOS 26+ · Versión preliminar 0.2.3</p>
+<a class="download" href="https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.3.0/Tunnel-Glass-0.3.0-arm64.zip"><svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 12.5c0-2 1-3.5 3-4.6-1-1.6-2.8-2.4-4.5-2.4-1.9 0-3.2 1-4.1 1-1 0-2.3-1-4-1C4 5.5 2 8.6 2 12c0 3.8 3.2 10.6 6.1 10.6 1.3 0 2-1 3.8-1 1.9 0 2.4 1 4 1 2.5 0 4.5-4.1 5.1-5.8-2.6-.9-4-2.6-4-4.3M16.4.4c-3.3.2-5.3 2.8-5.1 5C14.3 5.5 16.5 3 16.4.4"/></svg>Descargar para Mac</a>
+<p class="note">Gratis · macOS 26+ · Versión preliminar 0.3.0</p>
 </div>
 <div class="stage">
 <svg class="waves" viewBox="0 0 900 820" aria-hidden="true"><g id="lines"></g></svg>
@@ -40,17 +40,17 @@
 <div class="steps">
 <article><code>~/.ssh/config</code><h3>Elige un servidor</h3><p>Introduce la dirección SSH o elige un alias del archivo de configuración. Selecciona tu clave privada y añade un servidor de salto si lo necesitas.</p></article>
 <article><code>127.0.0.1:15432</code><h3>Configura las reglas</h3><p>Redirige el puerto local 15432 al puerto 5432 de la base de datos. Puedes combinar reenvíos locales, remotos y SOCKS en un mismo túnel.</p></article>
-<article><code>127.0.0.1:10000</code><h3>Conecta otro perfil</h3><p>Si el puerto local está ocupado, usa en tu cliente el puerto alternativo que aparece resaltado en el panel. La regla original se conserva.</p></article>
+<article><code>127.0.0.1:25432</code><h3>Conecta otro perfil</h3><p>El primer túnel conserva sus puertos. El siguiente usa los puertos libres y activa los demás cuando quedan disponibles. Los números de puerto no cambian.</p></article>
 </div>
 </section>
 <section id="duvidas"><h2>Preguntas frecuentes</h2>
 <details open><summary>¿Cómo instalo la aplicación?</summary><p>Descomprime el ZIP y mueve Tunnel Glass a Aplicaciones. Esta versión preliminar para Apple Silicon tiene firma local y aún no está notarizada por Apple. macOS podría impedir que se abra. También puedes <a href="https://github.com/BrunoBacelar/tunnel-glass#compilação-e-testes">compilar la aplicación desde el código fuente</a>.</p></details>
-<details><summary>¿Qué ocurre si se interrumpe la conexión wifi?</summary><p>Activa la reconexión automática en cada perfil. Tunnel Glass intenta restablecer las sesiones interrumpidas a intervalos cada vez mayores. Los errores de autenticación pueden requerir tu intervención.</p></details>
+<details><summary>¿Qué ocurre si falla la wifi o cambio a Ethernet?</summary><p>Tunnel Glass comprueba cada conexión SSH al cambiar de red o salir del reposo. Activa la reconexión automática para recuperar las sesiones interrumpidas. Puede que tengas que volver a conectar el cliente de base de datos o introducir tus credenciales.</p></details>
 <details><summary>¿Dónde se guardan mis datos?</summary><p>Los perfiles se guardan en tu Mac. Puedes compartirlos entre varios Mac mediante una carpeta privada sincronizada. Los archivos JSON contienen las direcciones y rutas de las claves en texto sin cifrar. Las claves privadas se excluyen de la exportación.</p></details>
 <details><summary>¿Puedo cerrar la ventana?</summary><p>Sí. Usa el icono de la barra de menús para ver las sesiones y desconectar solo el túnel que ya no necesitas. Al salir de la aplicación se cierran todas las conexiones.</p></details>
 </section>
 </main>
-<footer><span>Tunnel Glass · Bruno Bacelar</span><a href="https://github.com/BrunoBacelar/tunnel-glass/releases/tag/v0.2.3">Notas de la versión</a><a href="https://github.com/BrunoBacelar/tunnel-glass/issues">Soporte</a></footer>
+<footer><span>Tunnel Glass · Bruno Bacelar</span><a href="https://github.com/BrunoBacelar/tunnel-glass/releases/tag/v0.3.0">Notas de la versión</a><a href="https://github.com/BrunoBacelar/tunnel-glass/issues">Soporte</a></footer>
 <script src="../demo.js"></script>
 </body>
 </html>

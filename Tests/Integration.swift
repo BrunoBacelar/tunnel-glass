@@ -26,10 +26,8 @@ import Foundation
       s.onChange = { [weak s] in print(s?.log ?? "") }
     }
     try a.start(p)
-    let saved = p
-    p = try p.resolving([Int(ports[3])!])
-    precondition(p.rules[0].port != saved.rules[0].port && saved.rules[0].port == ports[3])
-    let alternative = p.rules[0].port
+    p.rules[0].port = ports[4]
+    let alternative = ports[4]
     var multi = p
     multi.rules.append(Rule(mode: .socks, port: ports[5]))
     multi.rules.append(Rule(mode: .remote, port: ports[6], destination: p.host, target: ports[2]))

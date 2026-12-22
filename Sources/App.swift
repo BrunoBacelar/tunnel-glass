@@ -13,9 +13,14 @@ struct ProductIcon: View {
 }
 
 final class Lifecycle: NSObject, NSApplicationDelegate {
-  func applicationWillTerminate(_ notification: Notification) {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    Library.shared.observeNetwork()
+  }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     let model = Library.shared
-    model.active.forEach(model.stop)
+    if model.sessions.isEmpty { return .terminateNow }
+    model.shutdown { DispatchQueue.main.async { sender.reply(toApplicationShouldTerminate: true) } }
+    return .terminateLater
   }
 }
 @main struct TunnelGlass: App {
@@ -266,7 +271,9 @@ struct Dashboard: View {
       .black.opacity(0.19), in: RoundedRectangle(cornerRadius: 20))
   }
   func color(_ p: Profile) -> Color {
-    if model.sessions[p.id]?.ready == true { return .mint }
+    if let session = model.sessions[p.id], session.connected {
+      return session.waiting.isEmpty ? .mint : peach
+    }
     if model.errors.contains(p.id) { return .red }
     return model.running(p) ? peach : .gray
   }
@@ -329,11 +336,9 @@ struct Dashboard: View {
         Spacer()
         Text(p.tags).foregroundStyle(peach).lineLimit(1)
       }
-      if model.effective[p.id]?.rules.map(\.port) != nil
-        && model.effective[p.id]?.rules.map(\.port) != p.rules.map(\.port)
-      {
-        Text("Portas locais em conflito. Usa as alternativas destacadas nesta sessão.")
-          .foregroundStyle(peach)
+      if let s = model.sessions[p.id], !s.waiting.isEmpty {
+        Text("As portas ocupadas ficam em espera e serão ativadas quando estiverem livres.")
+          .foregroundStyle(peach).font(.callout)
       }
       Text("ENCAMINHAMENTOS").font(.caption.bold()).tracking(1).foregroundStyle(.secondary)
       ScrollView {
@@ -344,17 +349,17 @@ struct Dashboard: View {
           ).foregroundStyle(peach)
         }
         ForEach(p.rules) { rule in
-          let port =
-            model.effective[p.id]?.rules.first(where: { $0.id == rule.id })?.port ?? rule.port
           HStack {
             Text(rule.mode.title).foregroundStyle(peach).frame(width: 60)
             VStack(alignment: .leading) {
-              Text(rule.bind + ":" + port).foregroundStyle(
-                port == rule.port ? Color.primary : peach)
-              if port != rule.port {
-                Text("Original: " + rule.port).font(.caption).foregroundStyle(peach)
+              Text(rule.bind + ":" + rule.port)
+              if rule.disabled == true {
+                Text("Inativa").font(.caption)
+              } else if model.waiting(rule, in: p) {
+                Text(model.refused(rule, in: p) ? "Recusada pelo servidor" : "Em espera").font(.caption).foregroundStyle(peach)
+              } else if model.sessions[p.id]?.connected == true {
+                Text("Ativa").font(.caption).foregroundStyle(.mint)
               }
-              if rule.disabled == true { Text("Inativa").font(.caption) }
             }
             Image(systemName: "arrow.right").foregroundStyle(.secondary)
             Text(rule.mode == .socks ? "SOCKS 5" : rule.destination + ":" + rule.target)

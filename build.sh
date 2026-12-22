@@ -16,14 +16,16 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
-<key>CFBundleShortVersionString</key><string>0.2.3</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundleVersion</key><string>6</string>
 </dict></plist>
 PLIST
+clang -Wall -Wextra -target arm64-apple-macos26.0 Tools/Guard.c -o "$app/Contents/MacOS/Guard"
+codesign --force --sign - "$app/Contents/MacOS/Guard"
 swiftc -target arm64-apple-macos26.0 Tools/Ask.swift -o "$app/Contents/MacOS/Ask"
 swiftc -target arm64-apple-macos26.0 -parse-as-library Sources/*.swift -o "$app/Contents/MacOS/TunnelGlass"
 codesign --force --sign - "$app/Contents/MacOS/Ask"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 ditto "$app" "build/Tunnel Glass.app"
-ditto -c -k --norsrc --keepParent "$app" build/Tunnel-Glass-0.2.3-arm64.zip
+ditto -c -k --norsrc --keepParent "$app" build/Tunnel-Glass-0.3.0-arm64.zip
