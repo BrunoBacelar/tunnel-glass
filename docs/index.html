@@ -1,47 +1,56 @@
 <!doctype html>
-<html lang="pt-PT">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tunnel Glass — Túneis SSH em simultâneo para macOS</title>
-<meta name="description" content="Gere vários túneis SSH na barra de menus do Mac. Encaminhamento local, remoto e SOCKS, reconexão automática e gestão de portas em conflito.">
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="styles.css">
-<header><a href="./" class="brand"><img src="icon.png" alt="">Tunnel Glass</a><nav><a href="#guia">Como usar</a><a href="#duvidas">Perguntas</a><a href="https://github.com/BrunoBacelar/tunnel-glass">GitHub</a></nav></header>
+<title>Tunnel Glass — Multiple SSH tunnels for macOS</title>
+<meta name="description" content="Run multiple SSH tunnels from your Mac menu bar with local, remote and SOCKS forwarding, automatic reconnection and port conflict detection.">
+<link rel="icon" href="./icon.png">
+<link rel="stylesheet" href="./styles.css">
+<link rel="canonical" href="https://tunnel-glass.pages.dev/">
+<link rel="alternate" hreflang="en" href="https://tunnel-glass.pages.dev/">
+<link rel="alternate" hreflang="pt-PT" href="https://tunnel-glass.pages.dev/pt/">
+<link rel="alternate" hreflang="es" href="https://tunnel-glass.pages.dev/es/">
+<link rel="alternate" hreflang="x-default" href="https://tunnel-glass.pages.dev/">
+</head>
+<body>
+<header><a href="./" class="brand"><img src="./icon.png" alt="">Tunnel Glass</a><nav><a href="#guia">How it works</a><a href="#duvidas">FAQ</a><a href="https://github.com/BrunoBacelar/tunnel-glass">GitHub</a></nav><label class="locale"><select id="language" aria-label="Language"><option value="./" selected>EN</option><option value="./pt/">PT</option><option value="./es/">ES</option></select><svg aria-hidden="true" width="11" height="7" viewBox="0 0 11 7"><path d="M1 1l4.5 4.5L10 1" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></label></header>
 <main>
 <section class="hero">
 <div class="copy">
 <p class="label">macOS &nbsp; / &nbsp; Apple Silicon</p>
-<h1>Vários túneis SSH.<br><span>Um só painel.</span></h1>
-<p class="lead">Liga a base de dados, a API e o proxy ao mesmo tempo. Controla cada ligação na barra de menus do Mac.</p>
-<a class="download" href="https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.1/Tunnel-Glass-0.2.1-arm64.zip"><svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 12.5c0-2 1-3.5 3-4.6-1-1.6-2.8-2.4-4.5-2.4-1.9 0-3.2 1-4.1 1-1 0-2.3-1-4-1C4 5.5 2 8.6 2 12c0 3.8 3.2 10.6 6.1 10.6 1.3 0 2-1 3.8-1 1.9 0 2.4 1 4 1 2.5 0 4.5-4.1 5.1-5.8-2.6-.9-4-2.6-4-4.3M16.4.4c-3.3.2-5.3 2.8-5.1 5C14.3 5.5 16.5 3 16.4.4"/></svg>Descarregar para Mac</a>
-<p class="note">Grátis · macOS 26+ · Pré-versão 0.2.1</p>
+<h1>Multiple SSH tunnels.<br><span>One panel.</span></h1>
+<p class="lead">Connect your database, API and proxy at the same time. Manage each connection from the Mac menu bar.</p>
+<a class="download" href="https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.2/Tunnel-Glass-0.2.2-arm64.zip"><svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 12.5c0-2 1-3.5 3-4.6-1-1.6-2.8-2.4-4.5-2.4-1.9 0-3.2 1-4.1 1-1 0-2.3-1-4-1C4 5.5 2 8.6 2 12c0 3.8 3.2 10.6 6.1 10.6 1.3 0 2-1 3.8-1 1.9 0 2.4 1 4 1 2.5 0 4.5-4.1 5.1-5.8-2.6-.9-4-2.6-4-4.3M16.4.4c-3.3.2-5.3 2.8-5.1 5C14.3 5.5 16.5 3 16.4.4"/></svg>Download for Mac</a>
+<p class="note">Free · macOS 26+ · Preview 0.2.2</p>
 </div>
 <div class="stage">
 <svg class="waves" viewBox="0 0 900 820" aria-hidden="true"><g id="lines"></g></svg>
 <div class="panel">
-<div class="bar"><img src="icon.png" alt=""><strong>Tunnel Glass</strong><output aria-live="polite"></output></div>
+<div class="bar"><img src="./icon.png" alt=""><strong>Tunnel Glass</strong><output aria-live="polite"></output></div>
 <div id="list"></div>
-<div class="actions"><button id="all">Ligar todos</button><button id="none">Desligar todos</button></div>
+<div class="actions"><button id="all">Connect all</button><button id="none">Disconnect all</button></div>
 </div>
-<p class="hint">Demonstração interativa · Experimenta os interruptores</p>
+<p class="hint">Interactive demo · Try the switches</p>
 </div>
 </section>
 <section id="guia">
-<p class="label">Primeiros passos</p>
-<h2>Do servidor à porta local</h2>
+<p class="label">Getting started</p>
+<h2>From server to local port</h2>
 <div class="steps">
-<article><code>~/.ssh/config</code><h3>Escolhe o servidor</h3><p>Cria um perfil com o endereço SSH ou seleciona um alias. Usa a tua chave privada e configura um servidor de salto se precisares.</p></article>
-<article><code>127.0.0.1:15432</code><h3>Define as regras</h3><p>Encaminha a porta local 15432 para a porta 5432 da base de dados. Podes combinar regras locais, remotas e SOCKS no mesmo túnel.</p></article>
-<article><code>127.0.0.1:10000</code><h3>Liga outro perfil</h3><p>Se a porta local já estiver ocupada, procura a alternativa destacada no painel e usa esse número no teu cliente. A regra original mantém-se.</p></article>
+<article><code>~/.ssh/config</code><h3>Choose a server</h3><p>Enter an SSH host or choose an alias from your config file. Select your private key and add a jump host if needed.</p></article>
+<article><code>127.0.0.1:15432</code><h3>Set up forwarding</h3><p>Forward local port 15432 to database port 5432. You can combine local, remote and SOCKS forwarding in a single tunnel.</p></article>
+<article><code>127.0.0.1:10000</code><h3>Connect another profile</h3><p>If a local port is busy, use the alternative highlighted in the panel when connecting your client. The saved rule stays the same.</p></article>
 </div>
 </section>
-<section id="duvidas"><h2>Perguntas frequentes</h2>
-<details open><summary>Como instalo a aplicação?</summary><p>Extrai o ZIP e move o Tunnel Glass para Aplicações. Esta pré-versão para Apple Silicon tem assinatura local e ainda não foi notarizada pela Apple. O macOS pode impedir a abertura. Também podes <a href="https://github.com/BrunoBacelar/tunnel-glass#compilação-e-testes">compilar a aplicação a partir do código</a>.</p></details>
-<details><summary>O que acontece se o Wi-Fi falhar?</summary><p>Ativa a religação automática em cada perfil. O Tunnel Glass tenta restabelecer as sessões interrompidas com intervalos crescentes. Erros de autenticação podem exigir a tua intervenção.</p></details>
-<details><summary>Onde ficam os meus dados?</summary><p>Os perfis ficam no Mac. Podes escolher uma pasta privada sincronizada para os partilhar entre Macs. Os ficheiros JSON contêm os endereços e os caminhos das chaves em texto simples. As chaves privadas ficam fora da exportação.</p></details>
-<details><summary>Posso fechar a janela?</summary><p>Sim. Usa o ícone na barra de menus para ver as sessões e desligar só o túnel que já não precisas. Sair da aplicação encerra as ligações.</p></details>
+<section id="duvidas"><h2>Frequently asked questions</h2>
+<details open><summary>How do I install the app?</summary><p>Unzip the download and move Tunnel Glass to Applications. This Apple Silicon preview is locally signed and has not been notarized by Apple. macOS may block it from opening. You can also <a href="https://github.com/BrunoBacelar/tunnel-glass#compilação-e-testes">build the app from source</a>.</p></details>
+<details><summary>What happens if Wi-Fi drops?</summary><p>Enable automatic reconnection for each profile. Tunnel Glass retries dropped sessions at increasing intervals. Authentication errors may require your attention.</p></details>
+<details><summary>Where is my data stored?</summary><p>Profiles stay on your Mac. To share them across Macs, choose a private synced folder. JSON exports contain server addresses and key paths in plain text. Private keys are excluded.</p></details>
+<details><summary>Can I close the window?</summary><p>Yes. Use the menu bar icon to check your sessions or disconnect an individual tunnel. Quitting the app closes all connections.</p></details>
 </section>
 </main>
-<footer><span>Tunnel Glass · Bruno Bacelar</span><a href="https://github.com/BrunoBacelar/tunnel-glass/releases/tag/v0.2.1">Notas da versão</a><a href="https://github.com/BrunoBacelar/tunnel-glass/issues">Suporte</a></footer>
-<script src="demo.js"></script>
+<footer><span>Tunnel Glass · Bruno Bacelar</span><a href="https://github.com/BrunoBacelar/tunnel-glass/releases/tag/v0.2.2">Release notes</a><a href="https://github.com/BrunoBacelar/tunnel-glass/issues">Support</a></footer>
+<script src="./demo.js"></script>
+</body>
 </html>

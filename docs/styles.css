@@ -57,3 +57,9 @@ header{height:74px}nav a:not(:last-child){display:none}
 footer{flex-wrap:wrap;gap:16px}footer span{width:100%}
 .waves{max-width:810px}.panel{padding:16px}.hint{font-size:.8rem}
 }
+nav{margin-left:auto}
+.locale{position:relative;margin-left:24px}
+.locale select{appearance:none;cursor:pointer;background:transparent;color:inherit;font:inherit;font-size:.95rem;padding:8px 22px 8px 6px;border:0}
+.locale svg{position:absolute;right:3px;top:calc(50% - 3px);pointer-events:none}
+@media(max-width:500px){.locale{margin-left:8px}.brand{font-size:1.04rem;gap:6px}.brand img{width:36px}nav{font-size:.875rem}.locale select{font-size:.875rem}}
+@media(max-width:380px){nav{display:none}.locale{margin-left:auto}.actions button{font-size:.83rem;padding:6px 3px}}
