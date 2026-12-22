@@ -2,7 +2,15 @@ import ServiceManagement
 import SwiftUI
 
 let peach = Color(red: 0.98, green: 0.65, blue: 0.43)
-let mark = "point.3.connected.trianglepath.dotted"
+struct ProductIcon: View {
+  let size: CGFloat
+  var body: some View {
+    Image(nsImage: NSApplication.shared.applicationIconImage)
+      .resizable().interpolation(.high).scaledToFit()
+      .frame(width: size, height: size)
+      .accessibilityLabel("Tunnel Glass")
+  }
+}
 
 final class Lifecycle: NSObject, NSApplicationDelegate {
   func applicationWillTerminate(_ notification: Notification) {
@@ -33,7 +41,7 @@ struct Quick: View {
   var body: some View {
     VStack(spacing: 14) {
       HStack {
-        Image(systemName: mark).foregroundStyle(peach).font(.title)
+        ProductIcon(size: 34)
         Text("Tunnel Glass").font(.headline)
         Spacer()
         Text("\(model.connected) ligados").foregroundStyle(.secondary)
@@ -97,9 +105,7 @@ struct Dashboard: View {
   var body: some View {
     VStack(spacing: 18) {
       HStack(spacing: 12) {
-        Image(systemName: mark).font(.system(size: 26)).foregroundStyle(peach).frame(
-          width: 44, height: 44
-        ).glassEffect(.regular.tint(peach.opacity(0.14)), in: .rect(cornerRadius: 13))
+        ProductIcon(size: 48)
         VStack(alignment: .leading) {
           Text("Tunnel Glass").font(.title2.bold())
           Text("\(model.connected) ligados  ·  \(model.active.count) perfis").foregroundStyle(

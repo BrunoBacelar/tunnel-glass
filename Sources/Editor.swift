@@ -9,10 +9,9 @@ struct Editor: View {
   var body: some View {
     VStack(spacing: 16) {
       HStack {
-        Label(
-          model.profiles.contains(where: { $0.id == p.id }) ? "Editar túnel" : "Novo túnel",
-          systemImage: "point.3.connected.trianglepath.dotted"
-        ).font(.title2.bold())
+        ProductIcon(size: 32)
+        Text(model.profiles.contains(where: { $0.id == p.id }) ? "Editar túnel" : "Novo túnel")
+          .font(.title2.bold())
         Spacer()
       }
       Picker("", selection: $page) {

@@ -4,7 +4,7 @@
 
 A native macOS menu bar app for running multiple independent SSH tunnels. Free preview for Apple Silicon and macOS 26+. Portuguese interface.
 
-[Descarregar a versão 0.2.1](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.1/Tunnel-Glass-0.2.1-arm64.zip)
+[Descarregar a versão 0.2.2](https://github.com/BrunoBacelar/tunnel-glass/releases/download/v0.2.2/Tunnel-Glass-0.2.2-arm64.zip)
 
 ## Primeira ligação
 
