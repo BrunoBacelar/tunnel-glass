@@ -1,0 +1,163 @@
+import Foundation
+
+enum Mode: String, Codable, CaseIterable {
+  case local = "L"
+  case remote = "R"
+  case socks = "D"
+  var title: String {
+    switch self {
+    case .local: return "Local"
+    case .remote: return "Remoto"
+    case .socks: return "SOCKS"
+    }
+  }
+}
+
+struct Rule: Identifiable, Codable {
+  var id = UUID()
+  var mode = Mode.local
+  var bind = "127.0.0.1", port = "", destination = "localhost", target = ""
+  var spec: String { "\(bind):\(port)" + (mode == .socks ? "" : ":\(destination):\(target)") }
+}
+
+struct Profile: Identifiable, Codable {
+  var id = UUID()
+  var name = "", host = "", port = "", user = "", key = "", jump = "", tags = "", options = ""
+  var auto = false, retry = true, pin = false, trash = false, compression = false, agent = false
+  var rules = [Rule()]
+  var labels: [String] {
+    tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
+      !$0.isEmpty
+    }
+  }
+  var endpoint: String {
+    (user.isEmpty ? "" : user + "@") + host + (port.isEmpty ? "" : ":" + port)
+  }
+  static let allowed =
+    "AddressFamily BindAddress Ciphers MACs KexAlgorithms HostKeyAlgorithms PubkeyAcceptedAlgorithms IdentitiesOnly PreferredAuthentications CertificateFile ConnectTimeout ServerAliveInterval ServerAliveCountMax TCPKeepAlive IPQoS LogLevel AddKeysToAgent UseKeychain"
+    .components(separatedBy: " ")
+  func arguments(socket: String) throws -> [String] {
+    func valid(_ s: String, _ pattern: String) -> Bool {
+      !s.contains(where: { $0.isNewline })
+        && s.range(of: "^" + pattern + "$", options: .regularExpression) != nil
+    }
+    func number(_ s: String) -> Bool { valid(s, "[0-9]+") && UInt16(s) ?? 0 > 0 }
+    let address = "[a-zA-Z0-9_][a-zA-Z0-9_.:-]*"
+    guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, valid(host, address),
+      user.isEmpty || valid(user, "[a-zA-Z0-9_][a-zA-Z0-9_.-]*"),
+      port.isEmpty || number(port)
+    else { throw Issue("Verifica o nome, servidor, utilizador e porta SSH.") }
+    var a = [
+      "-N", "-M", "-S", socket, "-oControlPersist=no", "-oExitOnForwardFailure=yes",
+      "-oStrictHostKeyChecking=ask", "-oPermitLocalCommand=no", "-oForkAfterAuthentication=no",
+    ]
+    #if TEST_LOCAL
+      a += ["-F", "/dev/null", "-oUserKnownHostsFile=known"]
+    #endif
+    if !port.isEmpty { a += ["-p", port] }
+    if !user.isEmpty { a += ["-l", user] }
+    if !key.isEmpty { a += ["-i", (key as NSString).expandingTildeInPath] }
+    if !jump.isEmpty {
+      guard valid(jump, "[a-zA-Z0-9_][a-zA-Z0-9_.,@:\\[\\]-]*") else {
+        throw Issue("ProxyJump inválido.")
+      }
+      a += ["-J", jump]
+    }
+    if agent { a.append("-A") }
+    if compression { a.append("-C") }
+    for line in options.split(whereSeparator: { $0.isNewline }) {
+      let pair = line.split(separator: "=", maxSplits: 1).map {
+        $0.trimmingCharacters(in: .whitespaces)
+      }
+      guard pair.count == 2,
+        Self.allowed.contains(where: { $0.lowercased() == pair[0].lowercased() }),
+        valid(pair[1], "[^\\s]+")
+      else { throw Issue("Opção inválida. Usa Nome=valor, uma por linha.") }
+      a += ["-o", pair.joined(separator: "=")]
+    }
+    a += [
+      "-oServerAliveInterval=20", "-oServerAliveCountMax=3", "-oConnectTimeout=15",
+      "-oUseKeychain=yes",
+    ]
+    for rule in rules {
+      func node(_ s: String) -> Bool { valid(s, "([a-zA-Z0-9_.-]+|\\[[a-fA-F0-9:]+\\])") }
+      guard node(rule.bind), number(rule.port),
+        rule.mode == .socks || (node(rule.destination) && number(rule.target))
+      else { throw Issue("Verifica os endereços e portas das regras (1–65535).") }
+      a += ["-" + rule.mode.rawValue, rule.spec]
+    }
+    return a + ["--", host]
+  }
+}
+
+struct Issue: LocalizedError {
+  var errorDescription: String?
+  init(_ text: String) { errorDescription = text }
+}
+
+final class Session {
+  let process = Process()
+  let folder = "/tmp/tg-" + UUID().uuidString
+  var socket: String { folder + "/s" }
+  var ready = false
+  var log = ""
+  var onChange: () -> Void = {}
+  var onExit: (Int32) -> Void = { _ in }
+  private var timer: Timer?
+  func start(_ p: Profile) throws {
+    let args = try p.arguments(socket: socket)
+    try FileManager.default.createDirectory(
+      atPath: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    let pipe = Pipe()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+    process.arguments = args
+    var env = ProcessInfo.processInfo.environment
+    if let helper = Bundle.main.path(forAuxiliaryExecutable: "Ask") {
+      env["SSH_ASKPASS"] = helper
+      env["SSH_ASKPASS_REQUIRE"] = "force"
+      env["TG_HOST"] = p.endpoint
+    }
+    process.environment = env
+    process.standardInput = FileHandle.nullDevice
+    process.standardError = pipe
+    pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+      let data = handle.availableData
+      if data.isEmpty {
+        handle.readabilityHandler = nil
+        return
+      }
+      DispatchQueue.main.async { [weak self] in
+        guard let self else { return }
+        self.log = String((self.log + String(decoding: data, as: UTF8.self)).suffix(16000))
+        self.onChange()
+      }
+    }
+    let path = folder
+    process.terminationHandler = { [weak self] proc in
+      try? FileManager.default.removeItem(atPath: path)
+      DispatchQueue.main.async { [weak self] in
+        self?.timer?.invalidate()
+        self?.onExit(proc.terminationStatus)
+      }
+    }
+    do { try process.run() } catch {
+      try? FileManager.default.removeItem(atPath: path)
+      throw error
+    }
+    timer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] t in
+      guard let self, self.process.isRunning else {
+        t.invalidate()
+        return
+      }
+      if FileManager.default.fileExists(atPath: self.socket) {
+        self.ready = true
+        t.invalidate()
+        self.onChange()
+      }
+    }
+  }
+  func stop() {
+    timer?.invalidate()
+    if process.isRunning { process.terminate() }
+  }
+}
