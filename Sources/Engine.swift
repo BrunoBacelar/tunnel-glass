@@ -17,6 +17,7 @@ struct Rule: Identifiable, Codable {
   var id = UUID()
   var mode = Mode.local
   var bind = "127.0.0.1", port = "", destination = "localhost", target = ""
+  var disabled: Bool?
   var spec: String { "\(bind):\(port)" + (mode == .socks ? "" : ":\(destination):\(target)") }
 }
 
@@ -25,6 +26,27 @@ struct Profile: Identifiable, Codable {
   var name = "", host = "", port = "", user = "", key = "", jump = "", tags = "", options = ""
   var auto = false, retry = true, pin = false, trash = false, compression = false, agent = false
   var rules = [Rule()]
+  var keyHint: String?
+  var listeners: [Rule] { rules.filter { $0.disabled != true && $0.mode != .remote } }
+  func resolving(_ reserved: Set<Int>) throws -> Profile {
+    var copy = self
+    var used = reserved
+    let preferred = Set(listeners.compactMap { Int($0.port) })
+    for i in rules.indices {
+      let r = rules[i]
+      guard r.disabled != true, r.mode != .remote, let port = Int(r.port) else { continue }
+      if used.contains(port) {
+        guard
+          let free = (10000...49151).first(where: { !used.contains($0) && !preferred.contains($0) })
+        else { throw Issue("Sem portas alternativas disponíveis.") }
+        copy.rules[i].port = String(free)
+        used.insert(free)
+      } else {
+        used.insert(port)
+      }
+    }
+    return copy
+  }
   var labels: [String] {
     tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
       !$0.isEmpty
@@ -79,7 +101,7 @@ struct Profile: Identifiable, Codable {
       "-oServerAliveInterval=20", "-oServerAliveCountMax=3", "-oConnectTimeout=15",
       "-oUseKeychain=yes",
     ]
-    for rule in rules {
+    for rule in rules where rule.disabled != true {
       func node(_ s: String) -> Bool { valid(s, "([a-zA-Z0-9_.-]+|\\[[a-fA-F0-9:]+\\])") }
       guard node(rule.bind), number(rule.port),
         rule.mode == .socks || (node(rule.destination) && number(rule.target))

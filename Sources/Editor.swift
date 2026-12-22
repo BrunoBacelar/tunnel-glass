@@ -73,6 +73,9 @@ struct Editor: View {
       ForEach($p.rules) { $rule in
         VStack(spacing: 12) {
           HStack {
+            Toggle(
+              "Ativa", isOn: Binding(get: { rule.disabled != true }, set: { rule.disabled = !$0 })
+            ).fixedSize()
             Picker("", selection: $rule.mode) {
               ForEach(Mode.allCases, id: \.self) { m in Text(m.title).tag(m) }
             }.labelsHidden().pickerStyle(.segmented)

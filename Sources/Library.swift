@@ -10,6 +10,7 @@ final class Library: ObservableObject {
   @Published var logs = [UUID: String]()
   @Published var errors = Set<UUID>()
   @Published var message: String?
+  @Published var effective = [UUID: Profile]()
   var attempts = [UUID: Int]()
   @Published var sharedFile = UserDefaults.standard.string(forKey: "sharedFile").map {
     URL(fileURLWithPath: $0)
@@ -66,6 +67,7 @@ final class Library: ObservableObject {
   }
   func stop(_ p: Profile) {
     let id = p.id
+    effective[id] = nil
     attempts[id] = nil
     pending[id] = nil
     if let s = sessions.removeValue(forKey: id) {
@@ -90,6 +92,7 @@ final class Library: ObservableObject {
         "bad configuration", "too many authentication", "authentication failed",
       ].contains { s.log.lowercased().contains($0) }
       guard p.retry, !fatal, code != 0 || s.ready else {
+        self.effective[id] = nil
         self.errors.insert(id)
         return
       }
@@ -103,7 +106,14 @@ final class Library: ObservableObject {
         self.start(p)
       }
     }
-    do { try s.start(p) } catch {
+    do {
+      if effective[id] == nil {
+        let reserved = Set(effective.values.flatMap { $0.listeners.compactMap { Int($0.port) } })
+        effective[id] = try p.resolving(reserved)
+      }
+      try s.start(effective[id] ?? p)
+    } catch {
+      effective[id] = nil
       sessions[id] = nil
       errors.insert(id)
       logs[id] = error.localizedDescription

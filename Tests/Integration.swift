@@ -26,7 +26,10 @@ import Foundation
       s.onChange = { [weak s] in print(s?.log ?? "") }
     }
     try a.start(p)
-    p.rules[0].port = ports[4]
+    let saved = p
+    p = try p.resolving([Int(ports[3])!])
+    precondition(p.rules[0].port != saved.rules[0].port && saved.rules[0].port == ports[3])
+    let alternative = p.rules[0].port
     var multi = p
     multi.rules.append(Rule(mode: .socks, port: ports[5]))
     multi.rules.append(Rule(mode: .remote, port: ports[6], destination: p.host, target: ports[2]))
@@ -43,7 +46,7 @@ import Foundation
       precondition(task.terminationStatus == 0)
     }
     try check(ports[3])
-    try check(ports[4])
+    try check(alternative)
     try check(ports[6])
     let socks = Process()
     socks.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
@@ -59,7 +62,7 @@ import Foundation
     precondition(c.process.terminationStatus != 0)
     a.stop()
     wait { !a.process.isRunning }
-    try check(ports[4])
+    try check(alternative)
     b.stop()
     wait { !b.process.isRunning }
     print("PASS")

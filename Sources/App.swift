@@ -323,13 +323,33 @@ struct Dashboard: View {
         Spacer()
         Text(p.tags).foregroundStyle(peach).lineLimit(1)
       }
+      if model.effective[p.id]?.rules.map(\.port) != nil
+        && model.effective[p.id]?.rules.map(\.port) != p.rules.map(\.port)
+      {
+        Text("Portas locais em conflito. Usa as alternativas destacadas nesta sessão.")
+          .foregroundStyle(peach)
+      }
       Text("ENCAMINHAMENTOS").font(.caption.bold()).tracking(1).foregroundStyle(.secondary)
       ScrollView {
         if p.rules.isEmpty { Text("Configuração OpenSSH") }
+        if let hint = p.keyHint, p.key.isEmpty {
+          Text(
+            "Chave de origem: \(hint). Escolhe o ficheiro em Editar se a chave não estiver no agente SSH."
+          ).foregroundStyle(peach)
+        }
         ForEach(p.rules) { rule in
+          let port =
+            model.effective[p.id]?.rules.first(where: { $0.id == rule.id })?.port ?? rule.port
           HStack {
             Text(rule.mode.title).foregroundStyle(peach).frame(width: 60)
-            Text(rule.bind + ":" + rule.port)
+            VStack(alignment: .leading) {
+              Text(rule.bind + ":" + port).foregroundStyle(
+                port == rule.port ? Color.primary : peach)
+              if port != rule.port {
+                Text("Original: " + rule.port).font(.caption).foregroundStyle(peach)
+              }
+              if rule.disabled == true { Text("Inativa").font(.caption) }
+            }
             Image(systemName: "arrow.right").foregroundStyle(.secondary)
             Text(rule.mode == .socks ? "SOCKS 5" : rule.destination + ":" + rule.target)
             Spacer()
